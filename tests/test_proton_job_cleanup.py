@@ -185,12 +185,15 @@ class CleanupTest(unittest.TestCase):
                 self.assertFalse(self.imap.writes)
 
     def test_only_exact_bridge_self_reference_is_safe(self):
-        same = "<abc-DEF_01==@protonmail.internalid>"
+        def bridge_ref(internal_id):
+            return f"<{internal_id}@protonmail.internalid>"
+
+        same = bridge_ref("abc-DEF_01==")
         headers = {"X-Pm-Internal-Id": "abc-DEF_01==", "References": same}
         self.imap.add(1, "Thanks for applying for the product manager role.", **headers)
-        self.imap.add(2, **{"References": "<other@protonmail.internalid>", "X-Pm-Internal-Id": "different"})
+        self.imap.add(2, **{"References": bridge_ref("other"), "X-Pm-Internal-Id": "different"})
         self.imap.add(3, **{"References": same + " <parent@example.invalid>", "X-Pm-Internal-Id": "abc-DEF_01=="})
-        self.imap.add(4, **{"References": "<untrusted@protonmail.internalid>"})
+        self.imap.add(4, **{"References": bridge_ref("untrusted")})
         self.imap.add(5, **{"In-Reply-To": "<parent@example.invalid>", **headers})
         self.imap.add(6, "Thanks for applying for this role. Complete the assessment.")
         self.imap.add(7, "Thanks for applying for this role. Unfortunately we chose a different candidate.")
