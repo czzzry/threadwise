@@ -58,7 +58,7 @@ The [hosted synthetic demo](https://czzzry.github.io/threadwise/) lets you inspe
 - Selected-email rationale, confidence, action, inbox behavior, and scope
 - Fast review advancement with provider-write reconciliation and retry receipts
 - Gmail label write-back plus limited inbox removal for approved low-value categories
-- Proton Mail Bridge fetch, synchronized companion state, and bounded label-only writes
+- Proton Mail Bridge fetch, additive labels and a separate, supervised job-mail review
 - Incremental scheduled runs that skip already processed messages before classification
 - Exact one-to-three-label selected-email correction using `only`, `add`, `remove`, or `replace`
 - Readable local artifacts for review state, decisions, teaching memory, and write status
@@ -72,6 +72,17 @@ Threadwise is a supervised triage product, not a general autonomous email operat
 - `List-Unsubscribe` is classification evidence only; unsubscribe execution is unavailable.
 - Broader existing-message changes are previewed and require explicit approval.
 - Provider state remains isolated so Gmail history cannot populate a Proton Mail queue, or vice versa.
+
+## Review job mail in Proton
+
+Open **Review job mail** from Threadwise Home in Proton Mail. Check the account and destination on the local page. The preview scans up to the latest 75 Inbox messages and expires after ten minutes or when you open another preview. You need a running Bridge with IMAP MOVE and an existing folder named **Job Stuff** or **Work**, in that order of preference. A Work label alone cannot remove mail from Inbox.
+
+1. Uncheck any automated application receipts you want to keep. Only clear receipts are preselected.
+2. Check **Recorded · include** for each rejection or vacancy closure you have already logged. This is a manual confirmation. Threadwise has no access to your application tracker.
+3. Choose **Move and mark read** once. Check the verified count. A failed operation stops the batch. Inspect unverified items in Proton before retrying.
+4. **Undo last batch** returns verified messages to Inbox and restores their previous read state. A partial batch can also be recovered. The local companion keeps up to ten batches in reverse order, even after a restart.
+
+This conservative filter uses message text, headers and local review flags. It can miss receipts. Review the selection every time. Personal replies, possible interviews and other ambiguous messages stay out of the selection. Nothing runs on a schedule. The local journal contains message identifiers, checksums and action state. It contains no subject lines or message bodies.
 
 ## How It Fits Together
 

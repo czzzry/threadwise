@@ -3544,7 +3544,7 @@
     if (workspaceMode === "home") {
       setHtml(
         dailySummaryNode,
-        `<div data-ea-selected-state="home" style="display:grid;gap:14px;margin-top:8px;">${renderCoverageHtml()}${gmailCheckResult ? renderGmailCheckResultHtml(gmailCheckResult) : ""}${renderQueueFinderHtml()}${activityHtml}</div>`,
+        `<div data-ea-selected-state="home" style="display:grid;gap:14px;margin-top:8px;">${renderCoverageHtml()}${gmailCheckResult ? renderGmailCheckResultHtml(gmailCheckResult) : ""}${ACTIVE_PROVIDER === "protonmail" ? `<a href="${LOCAL_ORIGIN}/job-cleanup" target="_blank" rel="noreferrer" style="border:2px solid #241812;border-radius:11px;padding:12px;background:#dff8ed;color:#241812;font-weight:760;text-decoration:none;">Review job mail ↗</a>` : ""}${renderQueueFinderHtml()}${activityHtml}</div>`,
       );
       renderMinimized();
       restorePendingQueueNavigationFocus();

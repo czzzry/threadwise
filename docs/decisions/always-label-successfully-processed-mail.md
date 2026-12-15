@@ -1,7 +1,7 @@
 # Always Label Successfully Processed Mail
 
 Status: Current founder-approved decision
-Current as of: 2026-08-20
+Current as of: 2026-12-15
 Supersedes: the review-only model-write restriction in issue `#141` and the medium/high-only Proton write gate
 
 ## Decision
@@ -24,4 +24,6 @@ The shared flow is:
 
 ## Safety Boundary
 
-This decision authorizes additive Threadwise label writes only. It does not authorize delete, Trash, Spam, send, unsubscribe, broad archive, provider rules, Proton label replacement, or Proton folder movement. Every provider write remains auditable and must preserve Inbox unless a separately approved Gmail rule applies.
+This decision authorizes additive Threadwise label writes only. It does not authorize delete, Trash, Spam, send, unsubscribe, broad archive, provider rules, Proton label replacement, or Proton folder movement. Every classification write remains auditable and preserves Inbox unless a separately approved Gmail rule applies.
+
+Issue #115 authorizes a separate manual Proton action. Only a fresh user-approved job-mail selection may be moved and marked read. Undo returns that batch to Inbox with its original read state. Classification, daily sync, coverage and label correction cannot invoke this action.
