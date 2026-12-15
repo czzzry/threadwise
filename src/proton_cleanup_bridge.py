@@ -47,6 +47,17 @@ class Mail:
         return (bool(self.digest and MESSAGE_ID.fullmatch(self.mid))
                 and not (self.flags - {r"\seen", r"\recent"}))
 
+    @property
+    def own_ref(self):
+        # Bridge may append the message's own ID even on a standalone delivery.
+        ids = self.message.get_all("X-Pm-Internal-Id", [])
+        refs = self.message.get_all("References", [])
+        if len(ids) != 1 or len(refs) != 1:
+            return None
+        ref = str(refs[0]).strip()
+        expected = f"<{str(ids[0]).strip()}@protonmail.internalid>"
+        return ref if ref == expected and MESSAGE_ID.fullmatch(ref) else None
+
     def identity(self):
         return {"mid": self.mid, "digest": self.digest, "seen": self.seen}
 
@@ -100,10 +111,18 @@ class CleanupBridge:
         require(MESSAGE_ID.fullmatch(mid))
         return self.search("HEADER", "Message-ID", f'"{mid}"')
 
-    def standalone(self, mid, uid):
-        return self.locate(mid) == [uid] and not any(
-            self.search("HEADER", header, f'"{mid}"') for header in ("References", "In-Reply-To")
-        )
+    def standalone(self, mid, uid, own_ref=None):
+        if self.locate(mid) != [uid]:
+            return False
+        for header in ("References", "In-Reply-To"):
+            if self.search("HEADER", header, f'"{mid}"'):
+                return False
+            if own_ref:
+                require(MESSAGE_ID.fullmatch(own_ref))
+                matches = self.search("HEADER", header, f'"{own_ref}"')
+                if matches != ([uid] if header == "References" else []):
+                    return False
+        return True
 
     def verify(self, uid, item, seen=None):
         live = self.fetch(uid)
@@ -114,11 +133,11 @@ class CleanupBridge:
     def move(self, uid, source, dest, item, version, *, undo=False):
         """One UID, never a sequence number or a whole conversation."""
         require(self.select(source, write=True) == version)
-        require(self.standalone(item["mid"], uid))
         expected = item["seen"]
         if undo:
             expected = True if item["verified"] else None
-        self.verify(uid, item, expected)
+        live = self.verify(uid, item, expected)
+        require(self.standalone(item["mid"], uid, live.own_ref))
         checked(self.c.uid("MOVE", uid, f'"{dest}"'))
         require(not self.locate(item["mid"]))
         self.select(dest, write=True)

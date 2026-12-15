@@ -184,6 +184,35 @@ class CleanupTest(unittest.TestCase):
                     self.apply(p)
                 self.assertFalse(self.imap.writes)
 
+    def test_only_exact_bridge_self_reference_is_safe(self):
+        same = "<abc-DEF_01==@protonmail.internalid>"
+        headers = {"X-Pm-Internal-Id": "abc-DEF_01==", "References": same}
+        self.imap.add(1, "Thanks for applying for the product manager role.", **headers)
+        self.imap.add(2, **{"References": "<other@protonmail.internalid>", "X-Pm-Internal-Id": "different"})
+        self.imap.add(3, **{"References": same + " <parent@example.invalid>", "X-Pm-Internal-Id": "abc-DEF_01=="})
+        self.imap.add(4, **{"References": "<untrusted@protonmail.internalid>"})
+        self.imap.add(5, **{"In-Reply-To": "<parent@example.invalid>", **headers})
+        self.imap.add(6, "Thanks for applying for this role. Complete the assessment.")
+        self.imap.add(7, "Thanks for applying for this role. Unfortunately we chose a different candidate.")
+        p = self.preview()
+        self.assertEqual([x["kind"] for x in p["rows"]], ["protected"] * 7)
+        for k in ("3", "5"):
+            del self.imap.mail["INBOX"][k]
+        p = self.preview()
+        self.assertEqual([x["kind"] for x in p["rows"]], ["protected"] * 4 + ["receipt"])
+        self.assertEqual(self.apply(p, [p["rows"][-1]["key"]])["done"], 1)
+
+    def test_separate_supplier_followup_from_actionable_next_steps(self):
+        self.imap.add(1, "Thank you for applying to our firm. We'll be in touch to discuss the next steps soon.")
+        self.imap.add(2, "Thank you for applying to our firm. Next steps include an assignment.")
+        self.imap.add(3, "We regret to inform you that the position has now been filled.")
+        self.imap.add(4, "Thanks for applying to us. We chose to pursue other applicants.")
+        self.imap.add(5, "Your application is being reviewed. Schedule an interview.")
+        p = self.preview()
+        self.assertEqual([r["kind"] for r in p["rows"]],
+                         ["protected", "protected", "closed", "protected", "receipt"])
+        self.assertFalse(self.imap.writes)
+
     def test_label_is_not_a_destination(self):
         self.imap.folders = ["Labels/EA-Work"]
         with self.assertRaises(CleanupError):
