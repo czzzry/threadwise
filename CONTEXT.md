@@ -1,7 +1,7 @@
 # CONTEXT.md
 
 Status: Current repo context
-Current as of: 2026-08-20
+Current as of: 2026-12-15
 
 This file is the short "you are here" guide for the repo.
 
@@ -33,6 +33,8 @@ Do not infer approval from `docs/v2-issue-map.md`, archived PRDs, or old handoff
 
 ## Current Stage
 
+On 2026-12-15 the founder approved issue `#115`, a manual Proton job-mail review. This is the sole exception to the Proton Inbox-preservation rule. It has a dedicated local page, an expiring selection, verified moves and a private undo journal. See `docs/handoff/2026-12-15-proton-job-cleanup.md` for current validation and remaining live checks. Earlier browser and installed-service results below predate this change.
+
 The founder has approved the Threadwise World-Class Triage Gauntlet in `docs/prd-threadwise-gauntlet-2026-08-09.md`. It preserves the existing Threadwise logo and Gmail-overlay architecture, excludes AI auto-response and writing, and uses Mail-0/Zero, Grammarly, Refined GitHub, Raycast, and Linear as the specified functionality and interaction bars.
 
 On 2026-08-11 the founder approved the real-Gmail Variant C production visual milestone and a truthful provider-coverage slice: a selected message or narrow local snapshot must never be presented as the whole inbox. Slice 7 is complete, including an explicit read-only coverage refresh, controlled-browser acceptance, and live Gmail verification. On 2026-08-20 the action became the provider-neutral `Check inbox` and gained Proton Mail support. Selected-message handling and provider coverage remain separate axes, and coverage never routes through provider mutation behavior.
@@ -43,7 +45,7 @@ On 2026-08-12 the founder removed unsubscribe and the destructive suspicious-sen
 
 On 2026-08-20 the founder replaced the review-only model-write restriction with the always-label decision in `docs/decisions/always-label-successfully-processed-mail.md`. Every successfully processed message now receives Threadwise's best one-to-three labels in Gmail or Proton Mail. Low-confidence model decisions remain pending for review after the additive label write. Read-only coverage discoveries request a real classification sync and never create unlabeled review items; old coverage-only batches are excluded from runtime queues. Genuine model, provider-read, or provider-write failures remain visible operational exceptions rather than ordinary unlabeled review work.
 
-The current implementation passes 852 repository tests with 16 expected skips, all extension JavaScript behavior suites, public-data hygiene, and real browser click-throughs of the shared Proton coverage, sync, review, correction, and minimized states. The installed companion is healthy, its configured initial and teaching models are ready, Proton Mail Bridge is available, and the scheduled Proton entry point loads the same private model configuration as the companion.
+The August implementation passed 852 repository tests with 16 expected skips, all extension JavaScript behavior suites, public-data hygiene, and real browser click-throughs of the shared Proton coverage, sync, review, correction, and minimized states. The installed companion is healthy, its configured initial and teaching models are ready, Proton Mail Bridge is available, and the scheduled Proton entry point loads the same private model configuration as the companion.
 
 LIVE Gmail now passes on the founder's Mac with the production unpacked extension and local companion. The configured OpenAI model is available without exposing its key. A reversible exact-label correction was verified against Gmail and restored to its original label set. The explicit read-only coverage check completed in about 11 seconds, checked 72 current Inbox candidates, and produced a 64-item review queue without changing provider labels. The minimized state exposes one `Open Threadwise Home` control and preserves the queue count. See `docs/handoff/2026-08-12-core-flow-redesign-and-model-labeling.md`.
 
@@ -140,7 +142,7 @@ Use this order:
 
 - Gmail mutation must stay bounded and auditable
 - Gmail and Proton Mail runs add the best available Threadwise labels for every successfully processed message. Low-confidence decisions remain pending for review after the additive write. Genuine classification or verification failures are operational exceptions, not ordinary unlabeled queue items.
-- Proton Mail writes are verified through Bridge and preserve Inbox. No Proton label replacement, move, archive, Trash, Spam, send, or provider rule changes are allowed.
+- Proton classification and correction preserve Inbox. Only the explicit job-mail review in #115 can move approved items, mark them read or undo that batch. Proton label replacement, broad archive, Trash, Spam, send and provider rule changes remain excluded.
 - unsubscribe execution is not part of the current core product
 - broad autonomous inbox actions remain out of scope by default
 - private email, credentials, OAuth, and live inbox data remain sensitive

@@ -2,6 +2,7 @@ import imaplib
 import json
 import ssl
 from collections.abc import Callable
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from email import message_from_bytes
 from email.utils import parsedate_to_datetime
@@ -147,6 +148,18 @@ class LiveProtonMailClient:
             }
         finally:
             _safe_close(connection)
+
+    @contextmanager
+    def cleanup_connection(self):
+        """Only for the explicit job review. CLOSE can expunge unrelated mail."""
+        connection = self._open_connection()
+        try:
+            yield connection, self._username
+        finally:
+            try:
+                connection.logout()
+            except (OSError, imaplib.IMAP4.error):
+                pass
 
     def _open_connection(self, *, mailbox: str = "INBOX", readonly: bool = True):
         connection = self._imap_factory(self._host, self._port)

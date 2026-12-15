@@ -1,7 +1,7 @@
 # V2 Alignment
 
 Status: Current product-direction alignment
-Current as of: 2026-08-12
+Current as of: 2026-12-15
 Builds on: `docs/archive/alignment-v1-gmail-mvp.md` and `docs/archive/prd-v1-gmail-mvp.md` as historical Gmail V1 artifacts
 Completed bounded milestone: `docs/archive/prd-memory-runtime-milestone-completed-2026-06-29.md`
 Current product-direction PRD: `docs/prd-threadwise-gauntlet-2026-08-09.md`
@@ -9,6 +9,10 @@ Implementation checkpoint: `docs/checkpoints/current-operating-model-2026-06-22.
 Amended by: `docs/issues/139-remove-unsubscribe-and-destructive-suspicious-sender-flows.md`
 
 Threadwise is the public-facing project name for this repo.
+
+## December 15 supervised job-mail review
+
+Issue #115 permits moving a user-approved subset of Proton job messages to an existing work folder and marking them read. Users can exclude individual receipts, confirm recorded decisions and undo the last batch. This permission never extends to the background classifier, the coverage check, the daily run or a general mailbox rule.
 
 ## August 9 world-class triage Gauntlet decision
 
@@ -59,7 +63,7 @@ This means V2 is no longer "build daily reports, then weekly reports, then Proto
 - one user
 - managing their own inboxes
 - first release target: one Gmail inbox
-- second supported provider: that same person's ProtonMail inbox under its narrower label-only write boundary
+- second supported provider: that same person's ProtonMail inbox with additive classification and a separate job-mail review
 - not a team product
 - not a shared-inbox workflow
 
@@ -115,7 +119,7 @@ V2 should not force a merged unified inbox model first.
 
 The product should be able to tell the user what happened in Gmail and what happened in ProtonMail separately, even if both runs happen on the same day.
 
-Gmail remains the first acceptance surface. ProtonMail follows the same shared interaction contract while retaining its narrower label-only write boundary.
+Gmail remains the first acceptance surface. ProtonMail follows the same shared interaction contract with additive label writes for routine triage.
 
 ## Reporting model
 

@@ -28,6 +28,7 @@ from src.live_gmail_client import GMAIL_MODIFY_SCOPE
 from src.live_protonmail_client import LiveProtonMailClient, SetupError as ProtonSetupError
 from src.live_protonmail_daily_run_cli import run_live_protonmail_daily_batch
 from src.proton_review_console import ProtonReviewConsole, render_proton_review_page
+from src.proton_job_cleanup import CleanupError, JobCleanup
 from src.product_analytics import (
     ANALYTICS_WORKFLOW_VERSION,
     AnonymousDistinctIdStore,
@@ -242,6 +243,11 @@ class GmailCompanionApp:
         self._proton_credentials_dir = proton_credentials_dir
         self._proton_account_id = proton_account_id
         self._proton_client_factory = proton_client_factory or default_proton_client_factory
+        self._job_cleanup = JobCleanup(
+            lambda: self._proton_client_factory(self._proton_account_id, self._proton_credentials_dir),
+            proton_storage_dir,
+            proton_account_id,
+        )
         self._proton_review_console_instance = proton_review_console
         self._proton_review_console_lock = threading.Lock()
         self._proton_run_runner = proton_run_runner
@@ -301,6 +307,9 @@ class GmailCompanionApp:
 
     def handle_request(self, handler: BaseHTTPRequestHandler) -> None:
         parsed = urlparse(handler.path)
+        if parsed.path in ("/job-cleanup", "/job-cleanup.js", "/api/proton-job-cleanup"):
+            self._serve_job_cleanup(handler, parsed.path)
+            return
         if handler.command == "OPTIONS":
             self._write_cors_preflight(handler)
             return
@@ -724,6 +733,47 @@ class GmailCompanionApp:
                 return self._write_json(handler, HTTPStatus.BAD_REQUEST, {"error": str(exc)})
 
         self._write_json(handler, HTTPStatus.NOT_FOUND, {"error": "Not found"})
+
+    def _serve_job_cleanup(self, handler, path):
+        # This page never opts into the extension's shared wildcard CORS policy.
+        host = f"127.0.0.1:{handler.server.server_port}"
+        status = HTTPStatus.FORBIDDEN
+        content_type = "application/json"
+        data = {"error": "Open Review job mail from the local Threadwise companion."}
+        body = None
+        if handler.headers.get("Host") == host and handler.client_address[0] == "127.0.0.1":
+            if handler.command == "GET" and path in ("/job-cleanup", "/job-cleanup.js"):
+                js = path.endswith(".js")
+                asset = "proton_job_cleanup.js" if js else "proton_job_cleanup.html"
+                body = Path(__file__).with_name(asset).read_bytes()
+                content_type = "text/javascript" if js else "text/html"
+                status = HTTPStatus.OK
+            elif (handler.command == "POST" and path == "/api/proton-job-cleanup"
+                    and handler.headers.get("Origin") == f"http://{host}"
+                    and handler.headers.get_content_type() == "application/json"):
+                try:
+                    size = int(handler.headers.get("Content-Length", "0"))
+                    if not 0 < size <= 16384:
+                        raise CleanupError("Invalid request size.")
+                    data = self._job_cleanup.run(self._read_json_body(handler))
+                    status = HTTPStatus.OK
+                except CleanupError as error:
+                    status, data = HTTPStatus.CONFLICT, {"error": str(error)}
+                except Exception:
+                    status = HTTPStatus.SERVICE_UNAVAILABLE
+                    data = {"error": "Check Bridge and refresh. Review the last batch before retrying."}
+        if body is None:
+            body = json.dumps(data).encode()
+        handler.send_response(status)
+        handler.send_header("Content-Type", content_type + "; charset=utf-8")
+        handler.send_header("Content-Length", str(len(body)))
+        handler.send_header("Cache-Control", "no-store")
+        handler.send_header("X-Content-Type-Options", "nosniff")
+        handler.send_header("Referrer-Policy", "no-referrer")
+        handler.send_header("Content-Security-Policy", "default-src 'none'; script-src 'self'; "
+                            "style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'")
+        handler.end_headers()
+        handler.wfile.write(body)
 
     def _read_json_body(self, handler: BaseHTTPRequestHandler) -> dict:
         content_length = int(handler.headers.get("Content-Length", "0") or "0")

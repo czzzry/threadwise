@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Threadwise Companion",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "description": "Shows the same Threadwise companion inside Gmail and Proton Mail.",
   "permissions": [
     "tabs",
