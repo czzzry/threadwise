@@ -28,7 +28,7 @@ ACTION = re.compile(
     r"required|reminder|expires?|link below|next round|shortlisted|we need|further information|"
     r"einladung|gespräch|aufgabe|rückmeldung|bestätigen|frist)\b"
 )
-CLOSURE = re.compile(r"\b(?:position|role|vacancy|job) (?:has been|is|was) (?:closed|filled|cancelled|canceled|on hold|no longer available)\b")
+CLOSURE = re.compile(r"\b(?:position|role|vacancy|job) (?:has (?:now )?been|is|was) (?:closed|filled|cancelled|canceled|on hold|no longer available)\b")
 REJECTION = re.compile(
     r"\b(?:not (?:be )?(?:mov(?:e|ing)|proceed(?:ing)|go(?:ing)) (?:forward|ahead)|"
     r"not (?:be )?(?:progressing|pursuing|proceeding with|taking your application further)|"
@@ -39,16 +39,19 @@ REJECTION = re.compile(
 RECEIPT = re.compile(
     r"\b(?:we(?: have|'ve)? (?:successfully )?received your application|"
     r"your application (?:was|has been) (?:successfully )?(?:submitted|received)|"
-    r"wir haben (?:ihre|deine) bewerbung erhalten)\b"
+    r"(?:thanks|thank you) for applying (?:for|to)|wir haben (?:ihre|deine) bewerbung erhalten)\b"
 )
 UNCERTAIN = re.compile(
     r"\b(?:unfortunately|regret|declin\w*|reject\w*|unsuccessful|other candidates|other applicants|"
-    r"decided|pursue|stronger|different direction|closed|filled|not|unable|leider|nicht)\b"
+    r"decided|pursue|chose|chosen|stronger|different direction|closed|filled|not|unable|leider|nicht|won\'t|cannot|other qualified|no longer|narrowed|move ahead with|move forward with)\b"
 )
 
 
 def readable(part):
     text = normalized(extract_readable_content(part))
+    # Future contact by the employer is distinct from an instruction for the applicant.
+    text = re.sub(r"\b(?:we'll|we will|we may|we can|to) be in touch to discuss the next steps soon\b", "", text)
+    text = re.sub(r"\ball the best in your next steps\b", "", text)
     # Ignore only the literal do-not-reply boilerplate, never a request to reply.
     return re.sub(r"\b(?:please )?do not reply to this (?:email|e-mail|message)\b", "", text)
 
@@ -71,7 +74,8 @@ def classify(mail, record, repeated):
     labels = set(record.get("labels", [])) | set(record.get("internal_labels", []))
     if not ROLE.search(text) and not labels.intersection({"EA/Work", "job-related"}):
         return None
-    if (repeated or "In-Reply-To" in msg or "References" in msg or topic(msg) != subject
+    if (repeated or "In-Reply-To" in msg or ("References" in msg and not mail.own_ref)
+            or topic(msg) != subject
             or not mail.safe or not subject or not texts or not msg.get("Date")
             or any(len(msg.get_all(field, [])) != 1 for field in ("From", "Subject", "Message-ID"))
             or any(p.defects or p.get_filename() or p.get_content_disposition() == "attachment"
@@ -147,7 +151,7 @@ class JobCleanup:
                 continue
             kind, reason = result
             key = nonce()
-            if kind != "protected" and not bridge.standalone(mail.mid, mail.uid):
+            if kind != "protected" and not bridge.standalone(mail.mid, mail.uid, mail.own_ref):
                 kind, reason = "protected", "Another Inbox message references this one"
             if kind != "protected":
                 entries[key] = dict(mail.identity(), uid=mail.uid, kind=kind)
@@ -177,7 +181,7 @@ class JobCleanup:
             mail = bridge.verify(uid, item, item["seen"])
             result = classify(mail, ledger.get(uid, {}), False)
             require(result and result[0] == item["kind"])
-            require(bridge.standalone(item["mid"], uid))
+            require(bridge.standalone(item["mid"], uid, mail.own_ref))
         bridge.select(folder)
         for item in items:
             require(not bridge.locate(item["mid"]), "Duplicate in the destination. Exclude it and refresh.")
